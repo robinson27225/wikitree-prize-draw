@@ -1,7 +1,7 @@
 // Shared services for the WikiTree Prize Draw, kept in this spreadsheet:
 //   * the ineligible list ("Ineligible" tab), changed by hosts
 //   * the published participant table for Source-a-Thon ("Published Roster" tab), changed only with the admin code
-//   * the published lists for Connect-a-Thon and other events ("Published Connect-a-Thon" and "Published Other Event"
+//   * the published lists for the marathons and other events ("Published Connect-a-Thon", "Published Clean-a-Thon", "Published Other Event"
 //     tabs): WikiTree IDs or attendee names, changed only with the admin code
 //
 // The tabs this script writes all start with "Published". It never writes to, and never reads from, any other tab you
@@ -27,13 +27,13 @@ const DESK_SHEET_ID = "";     // "Marathon Desk": who signed up for each livecas
 const WT_API = "https://api.wikitree.com/api.php";
 const WT_APP = "prizedraw";
 const WINNERS_PAGE = "Space:Prize_Winners";
-const MARATHONS = { sat: "Source-a-Thon", cat: "Connect-a-Thon" };
+const MARATHONS = { sat: "Source-a-Thon", cat: "Connect-a-Thon", ecat: "Clean-a-Thon" };
 const LIST_MAX_AGE_DAYS = 75;   // a list sent longer than this before the marathon belongs to an earlier one
 
 const TAB = "Ineligible";
 const ROSTER_TAB = "Published Roster";
-const POOL_TABS = { cat: "Published Connect-a-Thon", other: "Published Other Event" };
-const RESERVED_TABS = [TAB, ROSTER_TAB, POOL_TABS.cat, POOL_TABS.other];
+const POOL_TABS = { cat: "Published Connect-a-Thon", ecat: "Published Clean-a-Thon", other: "Published Other Event" };
+const RESERVED_TABS = [TAB, ROSTER_TAB].concat(Object.keys(POOL_TABS).map(k => POOL_TABS[k]));
 const HEADER = ["WikiTree ID", "Date", "Timestamp", "Livecast"];  // Date = which list this is: a marathon weekend's Friday, or an event
 const ROSTER_HEADER = ["WikiTreeID", "Name", "Team", "Bib#", "Note", "Image"];
 const POOL_HEADER = ["Value", "Name", "Team", "Note"];
@@ -248,11 +248,11 @@ function publishFromSheet_(tabName) {
   return { ok: true, count: res.count, updated: res.updated, tab: sh.getName() };
 }
 
-/* ---------- published lists for Connect-a-Thon ("cat") and other events ("other") ----------
+/* ---------- published lists for Connect-a-Thon ("cat"), Clean-a-Thon ("ecat"), and other events ("other") ----------
    kind "ids": WikiTree IDs.  kind "names": attendee names (guests who are not on WikiTree).
    Each list carries its event name, an optional Random Participant tool challenge code (like ConnectAThon202604),
    and, for other events, a start and end in Eastern time as YYYYMMDDHHMMSS. */
-function slotOf_(req) { return req.slot === "cat" ? "cat" : "other"; }
+function slotOf_(req) { return Object.prototype.hasOwnProperty.call(POOL_TABS, req.slot) ? req.slot : "other"; }
 function pkey_(slot, name) { return "pool_" + slot + "_" + name; }
 
 function getPool_(slot, since) {
@@ -376,7 +376,7 @@ function enrich_(rows) {
    One request gives a host what the draw needs: the registered participants, who is on the WikiTree Team, who has won a
    prize in the last six months, and who signed up to host this livecast. Email addresses are never read. */
 function marathon_(req) {
-  const type = req.type === "cat" || req.type === "sat" ? req.type : "other";
+  const type = Object.prototype.hasOwnProperty.call(MARATHONS, req.type) ? req.type : "other";
   const friday = /^\d{4}-\d{2}-\d{2}$/.test(String(req.friday || "")) ? String(req.friday) : "";
   const out = { list: null, team: [], teamProblem: "", past: null, signed: [], signedProblem: "" };
   // The page's address is public, so names and sign-ups are only handed out when a host code protects them.

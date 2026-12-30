@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0
+
+- Added the Clean-a-Thon. It works like the Connect-a-Thon: balls, its own participant list, sign-ups, published list, and ineligible list, one draw per livecast, and the challenge code `CleanAThon` plus the year.
+
 ## 1.1.0
 
 - Marathons fill themselves in: registered participants from Marathon Teams with Divisions, studio hosts from the Marathon Desk sign-ups, draws per livecast, livecast number, challenge code, and event label.

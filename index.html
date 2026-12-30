@@ -235,6 +235,7 @@ body.adminview .mute{display:none}
       <div class="seg wide" role="group" aria-labelledby="evLbl">
         <button type="button" id="evSat" aria-pressed="true">Source-a-Thon (bibs)</button>
         <button type="button" id="evCat" aria-pressed="false">Connect-a-Thon (balls)</button>
+        <button type="button" id="evEcat" aria-pressed="false">Clean-a-Thon (balls)</button>
         <button type="button" id="evOther" aria-pressed="false">Other event (balls)</button>
       </div>
       <p class="hint" id="evHint"></p>
@@ -440,15 +441,16 @@ body.adminview .mute{display:none}
   </section>
 
   <section class="panel" aria-labelledby="h-pool">
-    <h2 id="h-pool">Connect-a-Thon and other events</h2>
+    <h2 id="h-pool">Connect-a-Thon, Clean-a-Thon, and other events</h2>
     <div class="stats" id="poolStats"></div>
     <div class="field">
       <span class="lbl" id="poolSlotLbl">Which event is this list for?</span>
       <div class="seg wide" role="group" aria-labelledby="poolSlotLbl">
         <button type="button" id="psCat" aria-pressed="true">Connect-a-Thon</button>
+        <button type="button" id="psEcat" aria-pressed="false">Clean-a-Thon</button>
         <button type="button" id="psOther" aria-pressed="false">Other event</button>
       </div>
-      <p class="hint">Connect-a-Thon runs on the marathon weekend. Other events, such as WikiTree Day, have their own start and end. Each list is kept separately, so one doesn't replace the other.</p>
+      <p class="hint">The Connect-a-Thon and Clean-a-Thon run on the marathon weekend. Other events, such as WikiTree Day, have their own start and end. Each list is kept separately, so one doesn't replace the other.</p>
     </div>
     <div class="field">
       <label for="poolEvent">Event name</label>
@@ -575,14 +577,18 @@ const fmtET = d => d.toLocaleString("en-US",{timeZone:"America/New_York",weekday
 /* ============ the marathons: the same dates and codes as the Marathon Kit (add each new year's here) ============ */
 const SCHEDULE = [
   {kind:"cat", friday:"2027-01-15", name:"Connect-a-Thon XIX", code:"ConnectAThon202701", label:"CaTXIX"},
+  {kind:"ecat", friday:"2027-04-16", name:"Clean-a-Thon VI",   code:"CleanAThon2027",     label:"eCaTVI"},
   {kind:"cat", friday:"2027-07-16", name:"Connect-a-Thon XX",  code:"ConnectAThon202702", label:"CaTXX"},
   {kind:"sat", friday:"2027-10-01", name:"Source-a-Thon XII",  code:"SourceAThon2027",    label:"SaTXII"}
 ];
-const DRAWS = {cat: 1, sat: 3};          // names drawn at each livecast after the kick-off
+const DRAWS = {cat: 1, ecat: 1, sat: 3}; // names drawn at each livecast after the kick-off
 const LIVECASTS = 19, CAST_HOURS = 4, EARLY_MS = 30 * 60000;
 const LIST_MAX_AGE_DAYS = 75;            // a published list older than this belongs to an earlier marathon
 const MAX_TRIES = 30;                    // most requests to the random participant tool for one winner
-const isMarathon = k => k === "cat" || k === "sat";
+const MARATHON_NAMES = {sat: "Source-a-Thon", cat: "Connect-a-Thon", ecat: "Clean-a-Thon"};
+const YEARLY_CODE = {sat: "SourceAThon", ecat: "CleanAThon"};    // one a year, so the challenge code is the name and the year
+const isMarathon = k => Object.prototype.hasOwnProperty.call(MARATHON_NAMES, k);
+const isCat = k => k === "cat" || k === "ecat";                  // drawn and listed like the Connect-a-Thon
 const startOf = friday => { const [y,m,d] = friday.split("-").map(Number); return etToDate(y,m,d,8); };
 const weekAfter = friday => { const [y,m,d] = friday.split("-").map(Number); const n = addDays(y,m,d,7); return etToDate(n.y,n.m,n.d,8); };
 // The marathon of this kind a host is getting ready for, running, or wrapping up. It stays until the next Friday 8 AM ET.
@@ -591,7 +597,7 @@ function marathonFor(kind, now){
   if (known) return known;
   const w = weekendWindow(now), [y,m,d] = w.id.split("-").map(Number), n = addDays(y,m,d,7);
   const friday = w.active ? w.id : `${n.y}-${pad2(n.m)}-${pad2(n.d)}`;
-  return {kind, friday, name: kind === "cat" ? "Connect-a-Thon" : "Source-a-Thon", code: "", label: ""};
+  return {kind, friday, name: MARATHON_NAMES[kind], code: YEARLY_CODE[kind] ? YEARLY_CODE[kind] + friday.slice(0, 4) : "", label: ""};
 }
 // Livecasts run every four hours from Friday 8 AM ET. A host setting up early is already on the coming one.
 const castFor = (m, now) => Math.min(LIVECASTS, Math.max(1, Math.floor((now - startOf(m.friday) + EARLY_MS) / (CAST_HOURS * 3600000)) + 1));
@@ -603,8 +609,9 @@ const recent = (iso, friday, now = Date.now()) => !!iso && Date.parse(iso) >= Ma
 /* ============ roster ============ */
 let people = [], byId = new Map(), sheetIneligible = [];
 let poolPeople = [], poolMeta = null, poolState = "none";   // pool* mirror the list of the event shown now
-const slots = {cat: {meta: null, people: [], state: "none"}, other: {meta: null, people: [], state: "none"}};
-let eventKind = "sat";   // sat = Source-a-Thon (bibs); cat = Connect-a-Thon and other = any other event (both draw balls). Set once the weekend is known.
+const slots = {cat: {meta: null, people: [], state: "none"}, ecat: {meta: null, people: [], state: "none"}, other: {meta: null, people: [], state: "none"}};
+const POOL_SLOTS = Object.keys(slots);
+let eventKind = "sat";   // sat = Source-a-Thon (bibs); cat = Connect-a-Thon, ecat = Clean-a-Thon, and other = any other event (all draw balls). Set once the weekend is known.
 let satPublished = [], satMeta = null;                  // the Source-a-Thon table an admin published
 // what the marathon sheets and the Prize Winners page say; state: none | ok | badcode | offline | oldscript | off
 let kit = {type: "", key: "", state: "none", data: null, raw: ""};
@@ -623,12 +630,12 @@ const kitRows = () => { const d = kitData(); return isMarathon(eventKind) && d &
 function syncActive(){                              // which list the balls are drawn from
   const s = slots[eventKind];
   if (!s){ poolMeta = null; poolPeople = []; poolState = "none"; return; }
-  if (eventKind !== "cat"){ poolMeta = s.meta; poolPeople = s.people; poolState = s.state; return; }
-  const m = marathonFor("cat", new Date()), rows = kitRows();
+  if (!isCat(eventKind)){ poolMeta = s.meta; poolPeople = s.people; poolState = s.state; return; }
+  const m = marathonFor(eventKind, new Date()), rows = kitRows();
   const pub = s.meta && (!syncUrl() || recent(s.meta.updated, m.friday)) ? s.meta : null;
   if (rows){                                        // the registered participants, straight from the marathon sheet
     poolPeople = rows.map(r => toPoolPerson(r[0], r[1], r[2], "", "ids"));
-    poolMeta = {slot: "cat", source: "kit", kind: "ids", event: m.name, challenge: (pub && pub.challenge) || m.code, sent: kit.data.list.sent, updated: ""};
+    poolMeta = {slot: eventKind, source: "kit", kind: "ids", event: m.name, challenge: (pub && pub.challenge) || m.code, sent: kit.data.list.sent, updated: ""};
     poolState = "ok";
   } else if (pub){ poolPeople = s.people; poolMeta = {...pub, challenge: pub.challenge || m.code}; poolState = s.state; }
   else { poolPeople = []; poolMeta = null; poolState = kit.state === "badcode" ? "badcode" : kit.state === "offline" ? "offline" : s.state; }
@@ -753,7 +760,7 @@ try { localStorage.removeItem("sat2-syncCode"); sessionStorage.removeItem("sat2-
 // A choice of event is remembered for that week; otherwise the next marathon is selected.
 eventKind = (() => {
   const saved = store.get("eventKind"), next = SCHEDULE.find(x => new Date() < weekAfter(x.friday));
-  if (["sat","cat","other"].includes(saved) && (store.get("eventWeek") === W.id || !next)) return saved;
+  if (["sat", ...POOL_SLOTS].includes(saved) && (store.get("eventWeek") === W.id || !next)) return saved;
   return next ? next.kind : "sat";
 })();
 let mode = W.active ? "live" : "test";
@@ -787,7 +794,7 @@ function parseET(s){                                 // "YYYYMMDDHHMMSS" in East
 }
 function evWindow(){                                 // when the event shown now runs, and which ineligible list it uses
   if (eventKind === "sat") return {scope: W.id, start: W.start, end: W.end, active: W.active, next: W.next, weekend: true};
-  if (eventKind === "cat") return {scope: "cat-" + W.id, start: W.start, end: W.end, active: W.active, next: W.next, weekend: true};
+  if (isCat(eventKind)) return {scope: eventKind + "-" + W.id, start: W.start, end: W.end, active: W.active, next: W.next, weekend: true};
   const m = poolMeta; if (!m) return {scope: "event-none", start: null, end: null, active: false, weekend: false};
   const s = parseET(m.start), e = parseET(m.end), now = new Date();
   return {scope: "event-" + slug(m.event) + (m.start ? "-" + m.start : ""), start: s, end: e, active: s && e ? (now >= s && now < e) : true, weekend: false};
@@ -920,7 +927,7 @@ function renderMode(){
   $("modeLive").setAttribute("aria-pressed", mode === "live");
   document.body.classList.toggle("test", mode === "test");
   let note;
-  const w = evWindow(), what = eventKind === "sat" ? "the Source-a-Thon weekend" : eventKind === "cat" ? "the Connect-a-Thon weekend" : (poolMeta ? poolMeta.event : "this event");
+  const w = evWindow(), what = isMarathon(eventKind) ? `the ${MARATHON_NAMES[eventKind]} weekend` : (poolMeta ? poolMeta.event : "this event");
   if (mode === "test") note = "Test mode: try it out. Nothing you enter is saved or shared, and a banner shows on every screen.";
   else {
     note = syncUrl() ? `Live: the ineligible list is shared with all hosts for ${what}` : `Live: ineligible IDs are saved on this device for ${what}`;
@@ -1065,7 +1072,8 @@ function kitProblems(){                             // plain-language notes abou
   if (!d.teamProblem && !(d.team || []).length) out.push("Nobody on the WikiTree Hosts tab is marked Team, so Team members aren't excluded.");
   if (d.teamProblem) out.push(d.teamProblem === "not set up" ? "The script has no ID for the WikiTree Hosts sheet, so Team members aren't excluded." : "Team members aren't excluded: the WikiTree Hosts sheet couldn't be read (" + d.teamProblem + ").");
   if (!m) return out;
-  const l = d.list || {};
+  if (!d.list) return out.concat(`The Google script hasn't been updated for the ${m.name}. Paste in the new ineligible-sync.gs, then deploy a new version.`);
+  const l = d.list;
   if (!l.rows){
     const send = "In this marathon's tracker, choose Marathon Kit, then Send lists to the hosts' sheet.";
     out.push(l.problem === "another marathon" || l.problem === "old list" ? `Marathon Teams with Divisions still holds an earlier list (sent ${l.sent} from ${l.from}). ${send}`
@@ -1190,7 +1198,7 @@ const fmtDate = iso => new Date(iso).toLocaleString("en-US", {month: "short", da
 const BRAND_COLORS = ["#FCB815", "#F37C26", "#E5EECF", "#E1F0B4", "#A5D167", "#25422D", "#FFEE99", "#FFE270", "#FAD158", "#8FC641"];   // WikiTree brand palette (black left out: it would vanish on the page)
 const WEEKEND_TEXT = `Friday 8:00 AM ET to Monday ${WEEKEND_END_HOUR}:00 AM ET`;
 // The Random Participant tool belongs to the weekend marathons. Source-a-Thon has its challenge built in; a Connect-a-Thon list carries its own. Other events never use the tool.
-const toolUsable = () => eventKind === "sat" || (eventKind === "cat" && !!poolMeta && poolMeta.kind === "ids" && !!poolMeta.challenge);
+const toolUsable = () => eventKind === "sat" || (isCat(eventKind) && !!poolMeta && poolMeta.kind === "ids" && !!poolMeta.challenge);
 
 function shade(hex, f){ const n = parseInt(hex.slice(1), 16); return "#" + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => Math.round(v * f).toString(16).padStart(2, "0")).join(""); }
 let ballAngle = 0, lastBrand = "";
@@ -1236,7 +1244,7 @@ function applySourceDefault(){                       // which "pick winners from
   if (!toolUsable() || !toolOk || eventKind === "other" || store.get("src") === "roster") $("srcRoster").checked = true; else $("srcTool").checked = true;
 }
 function renderEvent(){
-  for (const k of ["sat", "cat", "other"]) $("ev" + k[0].toUpperCase() + k.slice(1)).setAttribute("aria-pressed", eventKind === k);
+  for (const k of ["sat", ...POOL_SLOTS]) $("ev" + k[0].toUpperCase() + k.slice(1)).setAttribute("aria-pressed", eventKind === k);
   let h;
   if (eventKind === "sat") h = people.length ? `Participants are drawn as bibs, from the participant table. It runs ${WEEKEND_TEXT}.` : kit.state === "badcode" ? "Enter the host code above to load the list." : "There's no Source-a-Thon list yet.";
   else if (poolMeta && poolPeople.length){
@@ -1248,7 +1256,7 @@ function renderEvent(){
   }
   else if (poolState === "badcode") h = "Enter the host code above to load the list.";
   else if (poolState === "offline") h = "Couldn't load the list. Check the connection and press Refresh roster below.";
-  else h = eventKind === "cat" ? "There's no Connect-a-Thon list yet. Send the lists to the hosts' sheet, or publish one in the Admin view." : "No event list has been published yet. An admin publishes one in the Admin view.";
+  else h = isCat(eventKind) ? `There's no ${MARATHON_NAMES[eventKind]} list yet. Send the lists to the hosts' sheet, or publish one in the Admin view.` : "No event list has been published yet. An admin publishes one in the Admin view.";
   $("evHint").textContent = h;
   const usable = toolUsable();
   $("srcToolRow").classList.toggle("hidden", !usable); $("toolNote").classList.toggle("hidden", !usable);
@@ -1272,6 +1280,7 @@ function setEventKind(k){
 }
 $("evSat").addEventListener("click", () => setEventKind("sat"));
 $("evCat").addEventListener("click", () => setEventKind("cat"));
+$("evEcat").addEventListener("click", () => setEventKind("ecat"));
 $("evOther").addEventListener("click", () => setEventKind("other"));
 
 async function fetchSharedPool(force, slot){
@@ -1282,6 +1291,11 @@ async function fetchSharedPool(force, slot){
     const j = await syncCall({action: "getPool", slot, since: !force && s.meta ? (s.meta.updated || "") : ""});
     setPoolState(slot, "ok");
     const shown = slot === eventKind;
+    if (j.slot && j.slot !== slot){                    // an older script answers with another event's list: don't use it
+      s.meta = null; s.people = [];
+      if (shown){ applyActive(); renderEvent(); renderIneligible(); }
+      return false;
+    }
     if (j.unchanged){ if (shown){ renderEvent(); renderIneligible(); } return false; }
     if (!j.rows){                                      // nothing published, or an admin removed it
       const had = !!s.meta; s.meta = null; s.people = [];
@@ -1300,7 +1314,7 @@ async function fetchSharedPool(force, slot){
   } catch(e){ if (e.stale) return false; setPoolState(slot, e.badCode ? "badcode" : "offline"); if (slot === eventKind){ renderEvent(); renderIneligible(); } return false; }
 }
 function loadLocalPools(){                           // only used when there is no shared service
-  for (const slot of ["cat", "other"]){ const s = store.get("poolLocal-" + slot); if (s && s.rows){ setPool(slot, s.rows, s.meta); setPoolState(slot, "ok"); } }
+  for (const slot of POOL_SLOTS){ const s = store.get("poolLocal-" + slot); if (s && s.rows){ setPool(slot, s.rows, s.meta); setPoolState(slot, "ok"); } }
 }
 
 /* ============ WikiTree random participant tool ============ */
@@ -1675,22 +1689,22 @@ function renderAdmin(){
   renderAdminKit(); loadKit().then(renderAdminKit);
   $("rosterStats").innerHTML = rosterSummary();
   $("poolStats").innerHTML = poolStatsHtml();
-  if (syncUrl()) ["cat", "other"].forEach(s => fetchSharedPool(true, s).then(() => { if (!$("adminBody").classList.contains("hidden")) $("poolStats").innerHTML = poolStatsHtml(); }));
+  if (syncUrl()) POOL_SLOTS.forEach(s => fetchSharedPool(true, s).then(() => { if (!$("adminBody").classList.contains("hidden")) $("poolStats").innerHTML = poolStatsHtml(); }));
   renderPoolForm();
   $("syncUrlIn").value = store.get("syncUrl") || SYNC_DEFAULT;
   $("syncCodeAdm").value = syncCode();
   const n = liveList.length, w = evWindow();
   const shareLbl = !syncUrl() ? '<span class="warn">Not shared: saved on this device only</span>' : sync.state === "ok" ? '<span class="ok">Shared with all hosts</span>' : '<span class="bad">Shared list not reachable</span>';
   const when = w.start && w.end ? `Window: ${fmtET(w.start)} to ${fmtET(w.end)} &middot; ${w.active ? '<span class="ok">in progress</span>' : '<span class="warn">' + (w.weekend ? 'ended; resets ' + fmtET(w.next) : 'not running now') + '</span>'}` : "No schedule set for this event";
-  $("trackInfo").innerHTML = `For: <b>${esc(eventKind === "sat" ? "Source-a-Thon" : eventKind === "cat" ? "Connect-a-Thon" : (poolMeta ? poolMeta.event : "Other event"))}</b> (the event chosen on the setup screen)<br>${when}<br>${shareLbl} &middot; <b>${n}</b> ID${n===1?"":"s"} on the list${tracked.at ? ", last synced or changed " + new Date(tracked.at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}) : ""}`;
+  $("trackInfo").innerHTML = `For: <b>${esc(MARATHON_NAMES[eventKind] || (poolMeta ? poolMeta.event : "Other event"))}</b> (the event chosen on the setup screen)<br>${when}<br>${shareLbl} &middot; <b>${n}</b> ID${n===1?"":"s"} on the list${tracked.at ? ", last synced or changed " + new Date(tracked.at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}) : ""}`;
 }
 function renderAdminKit(){
   const m = isMarathon(eventKind) ? marathonFor(eventKind, new Date()) : null;
-  if (!m){ $("adminKit").innerHTML = `<p class="hint">Choose Connect-a-Thon or Source-a-Thon on the setup screen to see the marathon checks.</p>`; return; }
+  if (!m){ $("adminKit").innerHTML = `<p class="hint">Choose a marathon on the setup screen to see its checks.</p>`; return; }
   const d = kitData(), barred = people.filter(p => excluded.has(norm(p.id)));
   const problems = kitProblems();
   $("adminKit").innerHTML =
-    `<p><b>${esc(m.name)}</b>, from ${esc(fmtET(startOf(m.friday)))}. Challenge code: ${esc((eventKind === "cat" ? poolMeta && poolMeta.challenge : null) || m.code || "none")}.</p>` +
+    `<p><b>${esc(m.name)}</b>, from ${esc(fmtET(startOf(m.friday)))}. Challenge code: ${esc((isCat(eventKind) ? poolMeta && poolMeta.challenge : null) || m.code || "none")}.</p>` +
     `<p><b>${people.length}</b> registered${d && d.list && d.list.rows ? " (list sent " + esc(d.list.sent) + ")" : ""} &middot; <b>${barred.length}</b> of them can't win` +
     (d && d.past ? ` &middot; ${d.past.ids.length} past winners since ${esc(d.past.cutoff)} &middot; ${d.team.length} WikiTree Team` : "") + `</p>` +
     (barred.length ? `<details><summary>Who can't win, and why</summary><ul>${barred.map(p => `<li>${esc(p.name === p.id ? p.id : p.name + " (" + p.id + ")")}: ${esc(excluded.get(norm(p.id)))}</li>`).join("")}</ul></details>` : "") +
@@ -1704,9 +1718,9 @@ $("kitTest").addEventListener("click", async () => {
   try { const id = await fetchRandomId(url); say("kitStatus", `✓ The code works. The tool returned ${esc(id)} (a test result, not a winner).`, "ok"); }
   catch(e){ const idle = e.final && /no active/i.test(e.message); say("kitStatus", idle ? "✓ The code is valid. Nobody is showing as active right now." : esc(e.message), idle ? "ok" : "bad"); }
 });
-const slotName = s => s === "cat" ? "Connect-a-Thon" : "Other event";
+const slotName = s => MARATHON_NAMES[s] || "Other event";
 function poolStatsHtml(){
-  return ["cat", "other"].map(k => { const m = slots[k].meta;
+  return POOL_SLOTS.map(k => { const m = slots[k].meta;
     return `<b>${slotName(k)}:</b> ` + (m ? `${slots[k].people.length} ${m.kind === "ids" ? "WikiTree IDs" : "attendee names"} &middot; ${esc(m.event)}${m.challenge ? " &middot; tool code " + esc(m.challenge) : ""} &middot; published ${fmtDate(m.updated)}` : "no list published"); }).join("<br>");
 }
 const say = (id, html, cls) => { $(id).innerHTML = cls ? `<span class="${cls}">${html}</span>` : html; };
@@ -1828,7 +1842,7 @@ confirmTwice($("resetAll"), "Reset this browser", () => {
   say("trackStatus", "This browser is back to its defaults. The shared list was not changed.", "ok");
 });
 
-/* ---- Connect-a-Thon and other event lists, only with the admin passcode ---- */
+/* ---- marathon and other event lists, only with the admin passcode ---- */
 let poolSlotSel = "cat", poolKindSel = "ids", poolPending = null;
 function renderWhen(){
   const a = $("poolStart").value.trim(), b = $("poolEnd").value.trim();
@@ -1837,16 +1851,19 @@ function renderWhen(){
     $("poolWhen").innerHTML = !s || !e ? '<span class="bad">Both must be 14 digits (YYYYMMDDHHMMSS) and real dates, in Eastern time.</span>' : e <= s ? '<span class="bad">The end must be after the start.</span>' : `<span class="ok">${fmtET(s)} to ${fmtET(e)}</span>`; }
 }
 function renderPoolForm(){
-  const cat = poolSlotSel === "cat"; if (cat) poolKindSel = "ids";
-  $("psCat").setAttribute("aria-pressed", cat); $("psOther").setAttribute("aria-pressed", !cat);
+  const cat = isCat(poolSlotSel); if (cat) poolKindSel = "ids";
+  const next = cat ? marathonFor(poolSlotSel, new Date()) : null, what = MARATHON_NAMES[poolSlotSel];
+  $("psCat").setAttribute("aria-pressed", poolSlotSel === "cat"); $("psEcat").setAttribute("aria-pressed", poolSlotSel === "ecat"); $("psOther").setAttribute("aria-pressed", !cat);
   $("pkIds").setAttribute("aria-pressed", poolKindSel === "ids"); $("pkNames").setAttribute("aria-pressed", poolKindSel === "names");
   $("kindRow").classList.toggle("hidden", cat); $("challengeRow").classList.toggle("hidden", !cat);
   $("scheduleCat").classList.toggle("hidden", !cat); $("scheduleOther").classList.toggle("hidden", cat);
-  $("poolEvent").placeholder = cat ? "Connect-a-Thon October 2026" : "WikiTree Day 2026";
+  $("poolEvent").placeholder = cat ? next.name : "WikiTree Day 2026";
   $("poolEventHint").textContent = cat ? "Its ineligible list starts fresh every Friday at 8:00 AM ET." : "Each event name keeps its own ineligible list, so a new name starts fresh.";
-  $("poolChallenge").placeholder = "ConnectAThon202701";
-  $("challengeHint").textContent = "The code the WikiTree Random Participant tool uses for this marathon: ConnectAThon, then the year, then 01, 02 or 03 for that year's three Connect-a-Thons. ConnectAThon202601 was January 2026, 202602 April and 202603 July. Needed to draw with the tool; without it, winners come from the list alone.";
-  $("catWhen").textContent = `Connect-a-Thon runs ${WEEKEND_TEXT}. This is set automatically.`;
+  $("poolChallenge").placeholder = (next && next.code) || "ConnectAThon202701";
+  $("challengeHint").textContent = "The code the WikiTree Random Participant tool uses for this marathon: "
+    + (poolSlotSel === "ecat" ? "CleanAThon, then the year, since there is one Clean-a-Thon a year." : "ConnectAThon, then the year, then the number of that year's Connect-a-Thon, such as ConnectAThon202701.")
+    + " Needed to draw with the tool; without it, winners come from the list alone.";
+  $("catWhen").textContent = `${what || "The marathon"} runs ${WEEKEND_TEXT}. This is set automatically.`;
   $("poolHint").textContent = poolKindSel === "ids"
     ? "One WikiTree ID per line (wikitree.com/wiki/... links work too). If you have a name, add it after a comma, like Smith-123, Jane Smith. For IDs without a name, the names are looked up on WikiTree when you publish."
     : "One attendee name per line. These guests aren't on WikiTree, so winners come only from this list and the WikiTree Random Participant tool isn't used.";
@@ -1854,8 +1871,8 @@ function renderPoolForm(){
   renderWhen();
 }
 function poolFormValues(){
-  const slot = poolSlotSel, kind = slot === "cat" ? "ids" : poolKindSel, event = $("poolEvent").value.trim();
-  const challenge = slot === "cat" ? $("poolChallenge").value.trim() : "";           // only the Connect-a-Thon uses the tool
+  const slot = poolSlotSel, kind = isCat(slot) ? "ids" : poolKindSel, event = $("poolEvent").value.trim();
+  const challenge = isCat(slot) ? $("poolChallenge").value.trim() : "";               // only the marathons use the tool
   const start = slot === "other" ? $("poolStart").value.trim() : "", end = slot === "other" ? $("poolEnd").value.trim() : "";
   let error = "";
   if (!event) error = "Enter the event name first.";
@@ -1885,8 +1902,10 @@ function parsePoolText(text, kind){
   });
   return {rows, dupes};
 }
-$("psCat").addEventListener("click", () => { poolSlotSel = "cat"; renderPoolForm(); });
-$("psOther").addEventListener("click", () => { poolSlotSel = "other"; renderPoolForm(); });
+const pickSlot = slot => { if (slot !== poolSlotSel) $("poolChallenge").value = ""; poolSlotSel = slot; renderPoolForm(); };   // a code belongs to one marathon
+$("psCat").addEventListener("click", () => pickSlot("cat"));
+$("psEcat").addEventListener("click", () => pickSlot("ecat"));
+$("psOther").addEventListener("click", () => pickSlot("other"));
 $("pkIds").addEventListener("click", () => { poolKindSel = "ids"; renderPoolForm(); });
 $("pkNames").addEventListener("click", () => { poolKindSel = "names"; renderPoolForm(); });
 $("poolStart").addEventListener("input", renderWhen); $("poolEnd").addEventListener("input", renderWhen);
@@ -1979,7 +1998,7 @@ refreshShared(); fetchSharedRoster(); if (syncUrl() && isBalls()) fetchSharedPoo
 </script>
 <footer class="site-foot" id="foot">
   <a class="foot-logo" href="https://www.wikitree.com/" target="_blank" rel="noopener"><img src="data:image/webp;base64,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" alt="WikiTree: Where genealogists collaborate" width="460" height="135"></a>
-  <a class="foot-tool" href="https://www.wikitree.com/wiki/Robinson-27225" target="_blank" rel="noopener">WikiTree Prize Draw v1.1.0 &middot; Robinson-27225</a>
+  <a class="foot-tool" href="https://www.wikitree.com/wiki/Robinson-27225" target="_blank" rel="noopener">WikiTree Prize Draw v1.2.0 &middot; Robinson-27225</a>
 </footer>
 </body>
 </html>

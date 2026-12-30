@@ -1,6 +1,6 @@
 # WikiTree Prize Draw
 
-A live-drawing tool for WikiTree livecasts. Hosts choose the event, and the page runs a drum roll while a slideshow slows down and lands on each winner, then plays applause. For the **Source-a-Thon** it spins participant bibs. For the **Connect-a-Thon** and **any other WikiTree event**, such as WikiTree Day, it spins balls in WikiTree's colors, each carrying a WikiTree ID or an attendee's name.
+A live-drawing tool for WikiTree livecasts. Hosts choose the event, and the page runs a drum roll while a slideshow slows down and lands on each winner, then plays applause. For the **Source-a-Thon** it spins participant bibs. For the **Connect-a-Thon**, the **Clean-a-Thon**, and **any other WikiTree event**, such as WikiTree Day, it spins balls in WikiTree's colors, each carrying a WikiTree ID or an attendee's name.
 
 **Live page:** https://robinson27225.github.io/wikitree-prize-draw/
 
@@ -29,14 +29,14 @@ A small **Sound on / Sound off** button in the bottom-right corner mutes everyth
 
 ## Marathons fill themselves in
 
-For a Source-a-Thon or Connect-a-Thon, a host enters only the host code. The page then fills in:
+For a Source-a-Thon, Connect-a-Thon, or Clean-a-Thon, a host enters only the host code. The page then fills in:
 
 | What | Where it comes from |
 | --- | --- |
 | Registered participants | The **Everyone** tab of **Marathon Teams with Divisions** (ID, name, team, and bib). Email addresses are never read. |
 | Who can't win | Everyone who won a WikiTree prize in the six months before the marathon, from [Space:Prize_Winners](https://www.wikitree.com/wiki/Space:Prize_Winners), and everyone marked **Team** on the **WikiTree Hosts** sheet |
 | Studio hosts | Who signed up for this livecast in **Marathon Desk** (lead, co-hosts, and backup). A host can remove or add names |
-| Number of draws | Connect-a-Thon 1, Source-a-Thon 3, per livecast. A host can change it |
+| Number of draws | Connect-a-Thon 1, Clean-a-Thon 1, Source-a-Thon 3, per livecast. A host can change it |
 | Livecast number | Worked out from the time. A host can change it |
 | Challenge code and event label | Such as `ConnectAThon202701` and `CaTXIX` |
 
@@ -48,19 +48,20 @@ Marathon dates, names, and codes are in `SCHEDULE` near the top of the page's sc
 
 ## The three events
 
-At the top of the setup screen, **What are we drawing for?** has three choices.
+At the top of the setup screen, **What are we drawing for?** has four choices.
 
 | Event | Shows | Winners come from | Runs |
 | --- | --- | --- | --- |
 | **Source-a-Thon** | Participant bibs | The registered participants, using the WikiTree Random Participant tool by default (challenge `SourceAThon` plus the year, such as `SourceAThon2027`) | Friday 8:00 AM ET to Monday 9:00 AM ET |
 | **Connect-a-Thon** | Balls with WikiTree IDs | The registered participants, using the Random Participant tool by default (challenge such as `ConnectAThon202701`) | Friday 8:00 AM ET to Monday 9:00 AM ET |
+| **Clean-a-Thon** | Balls with WikiTree IDs | The registered participants, using the Random Participant tool by default (challenge `CleanAThon` plus the year, such as `CleanAThon2027`) | Friday 8:00 AM ET to Monday 9:00 AM ET |
 | **Other event** | Balls with WikiTree IDs or attendee names | The published list only. It never uses the Random Participant tool | Any start and end you set, in Eastern time |
 
-The Source-a-Thon and Connect-a-Thon run on the marathon weekend. An "Other event" has its own dates. WikiTree Day, for example, runs from the morning of November 5 through the 8th, with activities and livecasts in between.
+The three marathons run on the marathon weekend. The Clean-a-Thon works like the Connect-a-Thon, and like the Source-a-Thon there is one a year. An "Other event" has its own dates. WikiTree Day, for example, runs from the morning of November 5 through the 8th, with activities and livecasts in between.
 
 **The balls.** A ball spins and changes color at random through the WikiTree brand palette (`#FCB815`, `#F37C26`, `#E5EECF`, `#E1F0B4`, `#A5D167`, `#25422D`, `#FFEE99`, `#FFE270`, `#FAD158` and `#8FC641`; black is left out because it would vanish on the page). Each ball carries one entry from the list, slows down with the draw, and lands on the winner. The drum roll, applause, studio hosts, ineligible list, host code and prize winners screen all work as they do for the Source-a-Thon.
 
-**Published lists.** For an Other event, and as a backup for the marathons, an admin publishes a list. There is one for the Connect-a-Thon and a separate one for the Other event (see Admin view), so one does not replace the other. A list is one of two kinds:
+**Published lists.** For an Other event, and as a backup for the marathons, an admin publishes a list. There is one each for the Connect-a-Thon, the Clean-a-Thon, and the Other event (see Admin view), so one does not replace the other. A list is one of two kinds:
 
 1. **Participants' WikiTree IDs.** The balls show WikiTree IDs. The winner screen shows the person's name when it is known, with their ID linked to their profile.
 2. **Attendee names**, for events with guests who are not on WikiTree. The balls show names, and winners come from the list only. The Random Participant tool is never used for these events, and its option is hidden.
@@ -69,12 +70,13 @@ The Source-a-Thon and Connect-a-Thon run on the marathon weekend. An "Other even
 
 - **Source-a-Thon:** one a year, challenge `SourceAThon` plus the year (`SourceAThon2026`). The page picks the year for you. An admin can change the tool address in the Admin view.
 - **Connect-a-Thon:** challenge `ConnectAThon`, then the year, then the number of that year's Connect-a-Thon, such as `ConnectAThon202701`. The code comes from the schedule, and the Admin view can test it.
+- **Clean-a-Thon:** one a year, challenge `CleanAThon` plus the year, such as `CleanAThon2027`.
 - **Other events** never use the tool, so there is no challenge code to enter. Winners come from the list, and the event has its own start and end.
 
 **Each event has its own ineligible list**, shared by all hosts:
 
 - Source-a-Thon: one list per marathon weekend.
-- Connect-a-Thon: its own list per weekend, separate from the Source-a-Thon's.
+- Connect-a-Thon and Clean-a-Thon: each has its own list per weekend, separate from the Source-a-Thon's.
 - Other event: one list for that event name and start time. A new event name, or a new start time, starts fresh.
 
 **Live or Test by default.** If the event is running when the page opens, it starts in Live mode. Otherwise it starts in Test mode. Once a host picks Test or Live, the page leaves it alone.
@@ -133,7 +135,7 @@ The hosts in the studio cannot win the current draw. During a marathon, the host
 
 ## The shared ineligible list
 
-The ineligible list is shared by every host. Each event has its own list (see "The three events"), and the Source-a-Thon's and Connect-a-Thon's lists clear themselves when the next Friday 8:00 AM ET window starts.
+The ineligible list is shared by every host. Each event has its own list (see "The three events"), and the marathon lists clear themselves when the next Friday 8:00 AM ET window starts.
 
 The list is stored in an **Ineligible** tab of the Google Sheet, through the Google Apps Script (`ineligible-sync.gs`). Hosts can also view and edit it directly in that tab. The tab's columns are WikiTree ID, Date, Timestamp, and Livecast (filled in for winners added automatically). Date says which event's list the row belongs to: the marathon weekend's Friday (for example `2026-10-02`), `cat-` and the Friday for the Connect-a-Thon, or `event-` and the event name and start for another event.
 
@@ -169,6 +171,7 @@ The script keeps three published copies in your spreadsheet. Each tab's name sta
 | --- | --- |
 | `Published Roster` | The Source-a-Thon participant table, with bibs |
 | `Published Connect-a-Thon` | The Connect-a-Thon list |
+| `Published Clean-a-Thon` | The Clean-a-Thon list |
 | `Published Other Event` | The list for the other event |
 
 Hosts never read the other tabs in that spreadsheet. An admin **publishes**, which copies a table or list into a Published tab that every host's page reads. Each page checks for newer versions every 15 seconds and when it opens. The script only ever writes to tabs whose names start with Published, and it never reads from them, so your own tabs, such as one named `Roster`, are safe. So a change to a table or list reaches the hosts only when someone with the admin code publishes it.
@@ -180,20 +183,20 @@ Add `#admin` to the end of the page address (the page has no link to it). It ask
 - **This marathon:** how many are registered, who can't win and why, when the list was sent, any problem reading the sheets, and a challenge code test.
 
 - **Participant table (Source-a-Thon):** press **Publish from the spreadsheet** to publish the participants tab of the sheet. It finds your tab automatically, or type its name. If the name isn't found, the message lists the tabs that do exist. Or paste or upload a CSV, check the summary, and press **Publish to all hosts**. **Remove the published table for everyone** removes it. A published table is only used when the marathon sheet has no current list.
-- **Connect-a-Thon and other events:** choose which event the list is for, then enter:
+- **Connect-a-Thon, Clean-a-Thon, and other events:** choose which event the list is for, then enter:
   - the **event name**;
   - for an Other event, whether the list holds WikiTree IDs or attendee names;
-  - for a Connect-a-Thon, the **Random Participant tool challenge code**, if you want to draw with the tool (press **Test the code** to check it). Other events don't use the tool;
-  - for an Other event, a **start and end in Eastern time as `YYYYMMDDHHMMSS`** (for example `20261105080000` for November 5, 2026 at 8:00 AM), or leave both empty for an event with no set dates. Connect-a-Thon's schedule is set automatically.
+  - for a Connect-a-Thon or Clean-a-Thon, the **Random Participant tool challenge code**, if you want to draw with the tool (press **Test the code** to check it). Other events don't use the tool;
+  - for an Other event, a **start and end in Eastern time as `YYYYMMDDHHMMSS`** (for example `20261105080000` for November 5, 2026 at 8:00 AM), or leave both empty for an event with no set dates. The marathons' schedules are set automatically.
   - the list, either pasted or uploaded (one entry per line; for IDs you can add a name after a comma), or **published from a tab of this spreadsheet**. The tab needs a WikiTreeID column (or a Name column for attendee names), and optional Name, Team and Note columns. Anyone with a Note, such as WikiTree team members, stays ineligible. The tab is only read, never changed.
   - Names for IDs that came without one are looked up on WikiTree when you publish, as a best effort. The page lists the IDs that got no name, or only part of one, which usually means a private profile. If WikiTree limits requests or the script lacks permission, the list is still published and the page tells you why.
 - **Random participant tool:** to override the Source-a-Thon's tool address, enter it (it must start with `https://plus.wikitree.com/`, and should include the challenge name and hours) and test it. It is saved in the browser you use, for the coming Source-a-Thon only.
 - **Ineligible list:** see the weekend window, test or change the shared list connection, or clear the list for everyone.
 
-## Setting up a Connect-a-Thon or other event
+## Setting up a published list
 
-1. Open the page with `#admin`, enter the admin code, and find **Connect-a-Thon and other events**.
-2. Choose the event and enter its name. For the Connect-a-Thon, enter its challenge code (use **Test the code**). For an Other event, enter the start and end in Eastern time.
+1. Open the page with `#admin`, enter the admin code, and find **Connect-a-Thon, Clean-a-Thon, and other events**.
+2. Choose the event and enter its name. For a marathon, enter its challenge code (use **Test the code**). For an Other event, enter the start and end in Eastern time.
 3. Add the list by pasting it, or publish it from a tab of the spreadsheet, then publish it to all hosts.
 4. On the setup screen, choose the event. Check that the line under it names your event, shows the right count and shows the right dates, then do a practice draw in Test mode.
 
